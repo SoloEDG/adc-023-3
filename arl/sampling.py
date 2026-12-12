@@ -26,7 +26,8 @@ class Actor:
             # Auto-reset supplies the next actor input. The boundary row follows
             # the current collector convention, including its known limitation.
             delivered = self.env.reset() if terminal or truncated else nxt
-            rows.append(Transition(self.observation, action, reward, delivered, terminal, truncated, logp))
+            rows.append(Transition(self.observation, action, reward, delivered,
+                                   terminal, truncated, logp, policy.version))
             self.position += 1
             self.observation, self.hidden = delivered, h
             if terminal or truncated:

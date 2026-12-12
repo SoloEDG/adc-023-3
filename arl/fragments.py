@@ -11,6 +11,7 @@ class Transition:
     terminated: bool
     truncated: bool
     behavior_logp: float
+    version: int = -1
 
     def __post_init__(self):
         if self.action not in (0, 1) or not all(math.isfinite(x) for x in
@@ -18,6 +19,8 @@ class Transition:
             raise ValueError('invalid transition')
         if self.behavior_logp > 0 or (self.terminated and self.truncated):
             raise ValueError('invalid probability or boundary')
+        if not isinstance(self.version, int) or self.version < -1:
+            raise ValueError('invalid behavior version')
 
 @dataclass(frozen=True)
 class Fragment:
@@ -36,10 +39,23 @@ class Fragment:
             raise ValueError('fragment crosses reset')
         if any(a.next_observation != b.observation for a,b in zip(self.rows, self.rows[1:])):
             raise ValueError('observation gap')
+        if any(r.version > self.version for r in self.rows):
+            raise ValueError('future behavior version')
 
     @property
     def identity(self):
         return self.actor, self.episode, self.start
+
+    @property
+    def versions(self):
+        """Behavior version that actually produced each row.
+
+        A row stamped with its generating version keeps that stamp; unstamped
+        rows inherit the fragment's pinned version.  A whole episode may thus
+        span several behavior versions without rewinding any hidden state.
+        """
+        return tuple(r.version if r.version >= 0 else self.version
+                     for r in self.rows)
 
 
 def replay(policy, fragment):

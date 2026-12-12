@@ -1,4 +1,10 @@
-"""Fragment-local targets: no look-through to subsequently received fragments."""
+"""Episode-local targets, including backward propagation across segment cuts.
+
+The final row of an episode either terminates (discount zero, no bootstrap) or
+truncates (bootstrap from its delivered next observation).  Earlier segment
+cuts are interior transitions: their successor value is the next row's value,
+and trace corrections flow through the whole episode as one chain.
+"""
 def construct(rows, values, bootstrap, rho, trace, gamma=0.97):
     if not 0 <= gamma <= 1 or not (len(rows)==len(values)==len(rho)==len(trace)):
         raise ValueError('invalid targets')
